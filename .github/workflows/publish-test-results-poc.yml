@@ -47,7 +47,7 @@ jobs:
       - name: Publish TRX with tagged action
         id: publish
         if: always() && !cancelled() 
-        uses: haddanki-msft/ado-publish-test-results@v0.1.0
+        uses: haddanki-msft/ado-publish-test-results@c5c2ca8243fa4f09468415a0131b282335c62d87
         with:
           results-dir: ${{ runner.temp }}/TestResults
           pattern: '*.trx'
