@@ -125,7 +125,7 @@ namespace Microsoft.Azure.Pipelines.CoveragePublisher.Publishers.DefaultPublishe
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to upload file coverage data. Exception: {1}.
+        ///   Looks up a localized string similar to Failed to upload file coverage data. Exception: {0}.
         /// </summary>
         internal static string FailedToUploadFileCoverage {
             get {
@@ -134,7 +134,7 @@ namespace Microsoft.Azure.Pipelines.CoveragePublisher.Publishers.DefaultPublishe
         }
 
 		/// <summary>
-		///   Looks up a localized string similar to Failed to upload file coverage data. Exception: {1}.
+		///   Looks up a localized string similar to Failed to upload native coverage files. Exception: {0}.
 		/// </summary>
 		internal static string FailedToUploadNativeCoverageFiles
 		{
