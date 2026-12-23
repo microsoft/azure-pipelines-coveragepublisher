@@ -223,7 +223,8 @@ namespace Microsoft.Azure.Pipelines.CoveragePublisher.Parsers
         {
             TraceLogger.Debug("ReportGeneratorTool.ParseCoverageFiles: Parsing coverage files.");
 
-            CoverageReportParser parser = new CoverageReportParser(1, 1, new string[] { }, new DefaultFilter(new string[] { }),
+            CoverageReportParser parser = new CoverageReportParser(1, 1, SplitDirectories(Configuration.SourceDirectory),
+                new DefaultFilter(new string[] { }),
                 new DefaultFilter(new string[] { }),
                 fileFilter);
 

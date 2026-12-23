@@ -446,6 +446,50 @@ debug: ReportGeneratorTool.CreateHTMLReportFromParserResult: Creating HTML repor
         }
 
         [TestMethod]
+        public void WillResolveJaCoCoFilesFromConfiguredSourceDirectories()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            var sources = Path.Combine(root, "sources");
+            var report = Path.Combine(root, "report");
+            Directory.CreateDirectory(Path.Combine(sources, "test"));
+            try
+            {
+                var source = Path.Combine(sources, "test", "TestClass.java");
+                const string marker = "JaCoCoConfiguredSource";
+                File.WriteAllText(source, $"class TestClass {{ /* {marker} */ }}");
+                var coverageFile = Path.Combine(root, "jacoco.xml");
+                File.WriteAllText(coverageFile, @"<report name=""sample"">
+  <package name=""test"">
+    <class name=""test/TestClass"" sourcefilename=""TestClass.java"">
+      <method name=""run"" desc=""()V"" line=""1"">
+        <counter type=""LINE"" missed=""0"" covered=""1""/>
+      </method>
+    </class>
+    <sourcefile name=""TestClass.java"">
+      <line nr=""1"" mi=""0"" ci=""1"" mb=""0"" cb=""0""/>
+    </sourcefile>
+  </package>
+</report>");
+                var parser = new ReportGeneratorTool(new PublisherConfiguration
+                {
+                    CoverageFiles = new[] { coverageFile },
+                    SourceDirectory = $"{Path.Combine(root, "unused")}; ; {sources} ",
+                    ReportDirectory = report,
+                    EnforceTrustedSourcePathFiltering = true
+                });
+
+                Assert.IsTrue(parser.GetFileCoverageInfos().Any(file => file.FilePath == source));
+                parser.GenerateHTMLReport();
+                Assert.IsTrue(Directory.EnumerateFiles(report, "*.htm*", SearchOption.AllDirectories)
+                    .Any(file => File.ReadAllText(file).Contains(marker)));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
         public void WillIncludeSourceInsideTrustedDirectoryInHtmlReport()
         {
             var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
