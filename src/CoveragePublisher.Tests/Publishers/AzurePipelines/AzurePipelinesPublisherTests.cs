@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Azure.Pipelines.CoveragePublisher;
 using Microsoft.Azure.Pipelines.CoveragePublisher.Model;
 using Microsoft.Azure.Pipelines.CoveragePublisher.Publishers.DefaultPublisher;
 using Microsoft.TeamFoundation.TestManagement.WebApi;
@@ -29,7 +30,7 @@ namespace CoveragePublisher.Tests
         private ICoveragePublisher _publisher;
 
         [TestInitialize]
-        public void TestInitialize(IFeatureFlagHelper featureFlagHelper)
+        public void TestInitialize()
         {
             _context = new TestPipelinesExecutionContext(_logger);
             _logger.Log = "";
@@ -160,6 +161,33 @@ namespace CoveragePublisher.Tests
                 It.Is<int>(c => c == _context.BuildId),
                 It.IsAny<object>(),
                 It.Is<CancellationToken>(d => d == token)));
+        }
+
+        [DataTestMethod]
+        [DataRow(false, "Failed to upload file coverage data.")]
+        [DataRow(true, "Failed to upload native coverage files.")]
+        public async Task WillLogCoverageUploadFailure(bool native, string expectedMessage)
+        {
+            TraceLogger.Initialize(_logger);
+            var publisher = new AzurePipelinesPublisher(_context, _mockClientFactory.Object, _mockFFHelper.Object,
+                _mockHtmlPublisher.Object, _mockLogStoreHelper.Object, true);
+            _mockLogStoreHelper.Setup(x => x.UploadTestBuildLogAsync(
+                _context.ProjectId, _context.BuildId, It.IsAny<TestLogType>(), It.IsAny<string>(),
+                It.IsAny<Dictionary<string, string>>(), null, true, CancellationToken.None))
+                .ThrowsAsync(new IOException("Upload interrupted"));
+
+            if (native)
+            {
+                await publisher.PublishNativeCoverageFiles(new[] { "test.coverage" }, CancellationToken.None);
+            }
+            else
+            {
+                var files = new[] { new FileCoverageInfo { FilePath = "a.cs" } };
+                await publisher.PublishFileCoverage(files, CancellationToken.None);
+            }
+
+            StringAssert.Contains(_logger.Log, "error: " + expectedMessage);
+            StringAssert.Contains(_logger.Log, "Upload interrupted");
         }
 
         [TestMethod]
